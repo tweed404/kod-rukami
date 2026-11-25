@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Код руками</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* Курс Твида «Код руками» — Telegram Mini App. Одна колонка, тёмный твид и латунь.
+   Главная: терминал + часы 13:37; маршрут: нить через этапы; урок: суть, пример, задания. */
+:root {
+  --bg: #15110e; --weave-a: #201914; --weave-b: #2a2119;
+  --panel: #1c1712; --panel-2: #241d16; --line: #3b3026; --code: #110d0a;
+  --fg: #efe6d6; --muted: #a8998a; --brass: #e8b04b; --brass-deep: #a87a35; --thread: #c9a46a; --ok: #9cc58a; --ink: #1a120a;
+  --t-base: #b7a891; --t-code: #e8b04b; --t-bots: #e0895a; --t-net: #8fb3c9; --t-web: #d6c37a; --t-wide: #cf9ab2; --t-sec: #a99ad4; --t-linux: #9cc58a;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); }
+body {
+  margin: 0; color: var(--fg); font: 400 16px/1.6 var(--body);
+  background-color: var(--bg);
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .9  0 0 0 0 .8  0 0 0 0 .6  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    repeating-linear-gradient(45deg, var(--weave-a) 0 3px, transparent 3px 6px),
+    repeating-linear-gradient(-45deg, var(--weave-b) 0 3px, transparent 3px 6px);
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+button, input, textarea { font: inherit; color: inherit; }
+a { color: var(--brass); }
+h1, h2, h3, h4 { font-family: var(--display); font-weight: 700; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.9rem, 6vw, 2.7rem); }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.2rem; }
+p { margin: 0; }
+code { font-family: var(--mono); font-size: .86em; background: var(--panel-2); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+.wrap { max-width: 860px; margin: 0 auto; padding-block: 14px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 24px; }
+.top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.brand { font: 500 .9rem var(--mono); color: var(--fg); text-decoration: none; }
+.brand i { font-style: normal; color: var(--brass); }
+nav { display: flex; flex-wrap: wrap; gap: 4px; }
+nav button { background: none; border: 0; color: var(--muted); padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+nav button[aria-current="page"] { background: var(--panel-2); color: var(--fg); }
+#app { display: grid; gap: 26px; min-width: 0; }
+.section { display: grid; gap: 12px; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.eyebrow { font: 500 .74rem/1.4 var(--mono); color: var(--brass); letter-spacing: .07em; text-transform: uppercase; overflow-wrap: anywhere; }
+.lead { color: var(--muted); max-width: 64ch; }
+.lead.big { color: var(--fg); font-size: 1.05rem; }
+.note { color: var(--muted); font-size: .92rem; max-width: 68ch; }
+.meta { color: var(--muted); font: 400 .78rem var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 08 кнопка с бликом */
+.btn { position: relative; overflow: hidden; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 10px 18px; cursor: pointer; text-align: left; }
+.btn.sm { padding: 6px 12px; font-size: .88rem; }
+.btn.primary { border: 0; color: var(--ink); font-weight: 700; background: linear-gradient(180deg, #f1c46b, var(--brass) 55%, var(--brass-deep)); box-shadow: 0 6px 18px rgba(232,176,75,.18); }
+.btn.primary::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent); }
+.btn.primary:hover::after { animation: sweep .9s ease; }
+@keyframes sweep { to { left: 130%; } }
+.ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,.4); transform: scale(0); pointer-events: none; }
+
+/* главная: 07 ткань + 01 терминал + 03 часы */
+.hero { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: grid; gap: 16px; --x: 80%; --y: 20%;
+  background: radial-gradient(circle at var(--x) var(--y), rgba(232,176,75,.22), transparent 45%), repeating-linear-gradient(45deg, rgba(58,45,33,.55) 0 4px, rgba(42,32,24,.55) 4px 8px), var(--panel); }
+.hero-top { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 16px; align-items: center; }
+.term { font: 400 .84rem/1.7 var(--mono); color: var(--fg); white-space: pre-wrap; min-height: 3.4em; }
+.term .p { color: var(--brass); }
+.term .o { color: var(--muted); }
+.caret { display: inline-block; width: .55em; height: 1.05em; background: var(--brass); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.clock { width: 112px; height: 112px; }
+.clock-cap { font: 500 .72rem var(--mono); color: var(--muted); text-align: center; }
+.next2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.nextc { background: rgba(17,13,10,.6); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 9px; align-content: start; min-width: 0; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.stat b { display: block; font: 700 1.3rem/1.2 var(--display); font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: .82rem; }
+.pbar { display: block; height: 4px; border-radius: 2px; background: var(--panel-2); overflow: hidden; }
+.pbar i { display: block; height: 100%; background: var(--brass); border-radius: 2px; }
+.ladder { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.rung { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 7px; cursor: pointer; text-align: left; min-width: 0; }
+.rung.now { border-color: var(--brass); }
+.rung small { color: var(--muted); font: 400 .72rem var(--mono); }
+.rung b { font: 700 1.05rem/1.15 var(--display); }
+
+/* 04 нить */
+.thread { width: 100%; height: auto; display: block; }
+.thread text { font: 600 11px var(--body); fill: var(--muted); }
+
+.stage { display: grid; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line); scroll-margin-top: 12px; }
+.stage header { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.stage .num { font: 500 .85rem var(--mono); color: var(--brass); }
+.stage header .meta { margin-left: auto; }
+.req { color: var(--t-linux); }
+.mods { display: grid; gap: 5px; }
+.mrow, .lrow { display: grid; gap: 4px 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; cursor: pointer; text-align: left; min-width: 0; }
+.mrow { grid-template-columns: 112px minmax(0, 1fr) auto 44px; }
+.lrow { grid-template-columns: 14px minmax(0, 1fr) auto; }
+.mrow:hover, .lrow:hover { border-color: var(--brass-deep); }
+.mrow b, .lrow b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.mrow.ok b, .lrow.ok b { color: var(--muted); }
+.mrow.ok .cnt, .lrow.ok .meta { color: var(--ok); }
+.mrow .meta:last-child { text-align: right; }
+.dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--brass-deep); }
+.lrow.ok .dot { background: var(--ok); border-color: var(--ok); }
+.tag { --tc: var(--muted); font: 500 .7rem var(--mono); color: var(--tc); border: 1px solid color-mix(in srgb, var(--tc) 40%, transparent); border-radius: 999px; padding: 2px 9px; white-space: nowrap; justify-self: start; }
+
+/* 06 замок этапа */
+.lockcard { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: center; background: var(--panel); border: 1px dashed var(--brass-deep); border-radius: 12px; padding: 14px; }
+.lockcard svg { width: 56px; height: 56px; overflow: visible; }
+.shackle { transform-box: fill-box; transform-origin: 0% 100%; }
+
+.crumbs { display: flex; flex-wrap: wrap; gap: 6px; font-size: .86rem; color: var(--muted); }
+.crumbs a { color: var(--muted); }
+.codebox { background: var(--code); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-width: 0; max-width: 100%; }
+.chead { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); font: 400 .72rem var(--mono); color: var(--muted); }
+.chead button { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 4px 8px; border-radius: 6px; font: inherit; }
+.codebox pre { margin: 0; padding: 14px 16px; overflow-x: auto; font: 400 .84rem/1.6 var(--mono); tab-size: 4; }
+.codebox pre code { background: none; padding: 0; font: inherit; overflow-wrap: normal; }
+.tasks { display: grid; gap: 6px; }
+.task { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; cursor: pointer; max-width: 76ch; }
+.task input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--ok); }
+.task input:checked + span { color: var(--muted); }
+.q { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; max-width: 76ch; }
+.q summary { cursor: pointer; font-weight: 600; }
+.q p { color: var(--muted); padding-top: 8px; }
+.terms { display: grid; }
+.term-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.term-row b { font: 500 .9rem var(--mono); overflow-wrap: anywhere; }
+.term-row span { color: var(--muted); font-size: .94rem; }
+.term-row small { color: var(--muted); font-size: .74rem; display: block; }
+.say { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; display: grid; place-items: center; color: var(--brass); padding: 0; }
+.say svg { width: 14px; height: 14px; fill: currentColor; }
+.links { display: grid; }
+.links div { display: grid; gap: 2px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.links span { color: var(--muted); font-size: .9rem; }
+.lnav { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--line); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: .86rem; color: var(--muted); }
+.chip[aria-pressed="true"] { border-color: var(--brass); color: var(--fg); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px 20px; display: grid; gap: 12px; justify-items: center; text-align: center; min-height: 220px; align-content: center; }
+.card .big { font: 500 clamp(1.2rem, 4vw, 1.6rem)/1.3 var(--mono); overflow-wrap: anywhere; }
+.card .cnt { font: 400 .78rem var(--mono); color: var(--muted); }
+.sync { font: 400 .74rem var(--mono); color: var(--muted); }
+#sparks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--brass); color: var(--ink); padding: 9px 16px; border-radius: 9px; font-weight: 600; z-index: 40; max-width: calc(100% - 32px); }
+.scr .g { color: var(--brass-deep); font-family: var(--mono); font-weight: 400; font-size: .78em; }
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .next2 { grid-template-columns: minmax(0, 1fr); }
+  .mrow { grid-template-columns: minmax(0, 1fr) auto; }
+  .mrow .tag { grid-column: 1 / -1; }
+  .mrow .meta:last-child { display: none; }
+  .hero { padding: 16px; }
+  .hero-top { grid-template-columns: minmax(0, 1fr) 92px; }
+  .clock { width: 92px; height: 92px; }
+}
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } .btn.primary:hover::after { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#home" data-go="home"><i>tweed@it</i>:~$</a>
+    <nav id="nav" aria-label="Разделы курса">
+      <button data-go="home">Сегодня</button>
+      <button data-go="path">Маршрут</button>
+      <button data-go="linux">Linux</button>
+      <button data-go="dict">Словарь</button>
+    </nav>
+  </header>
+  <main id="app"></main>
+  <footer class="sync" id="sync">Прогресс хранится на этом устройстве</footer>
+</div>
+<canvas id="sparks" aria-hidden="true"></canvas>
+<div id="toast" role="status" hidden></div>
+
+<script src="data.js"></script>
+<script>
+/* ---------- настройки ---------- */
+const CONFIG = {
+  bot: "https://t.me/tweed404door_bot?start=polka",   // куда ведут кнопки «Открыть этап»
+  paywall: true,                                      // true — этапы выше открытых закрыты замком
+  open: [1],                                           // открытые этапы основного пути, когда paywall: true
+  openLinux: [1],                                      // открытые уровни Linux, когда paywall: true
+  prices: { 1: 990, 2: 1111, 3: 1333, 4: 1555, 5: 2222 }
+};
+const C = window.COURSE || { tracks: [] }, KEY = "tweed-course-v1";
+const ORDER = ["base", "code", "bots", "net", "web", "wide", "sec", "linux"];
+const ORD = { base1: 1, base2: 2, base4: 3, code1: 4, base3: 5, code2: 6, base5: 7, wide1: 8, code3: 9, wide2: 50 };
+const STAGES = {
+  main: [
+    { n: "Основы", d: "Понимаешь, как устроен компьютер, работаешь в терминале, пишешь первые программы и ведёшь код в Git." },
+    { n: "Python", d: "Уверенно пишешь на Python с функциями, файлами и классами. Раскладываешь проект по папкам и держишь секреты в .env.", lx: 1 },
+    { n: "Боты и сайты", d: "Делаешь Telegram-ботов с кнопками, анкетами и базой, забираешь данные по API, пишешь живые веб-страницы.", lx: 2 },
+    { n: "Свой сервис", d: "Бот и сайт работают на сервере 24/7, принимают оплату, открываются как Mini App и умеют говорить с нейросетью.", lx: 3 },
+    { n: "Безопасность", d: "Знаешь классы уязвимостей и защиту от них, проверяешь своих ботов, практикуешься на легальных полигонах.", lx: 3 }
+  ],
+  linux: [
+    { n: "Старт", d: "Linux установлен, ты ходишь по файловой системе и собираешь цепочки команд для работы с текстом." },
+    { n: "Пользователь", d: "Разбираешься в правах, процессах и службах, ставишь софт и заходишь на машины по SSH." },
+    { n: "Админ", d: "Пишешь скрипты, настраиваешь сеть и диски, держишь в интернете свой защищённый сервер с сайтом и ботом." },
+    { n: "Профи", d: "Упаковываешь приложения в контейнеры, описываешь серверы кодом и чинишь поломки по методике." }
+  ]
+};
+const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm12 .5v5a3.5 3.5 0 0 0 0-5zm0-5v2a7 7 0 0 1 0 11v2a9 9 0 0 0 0-15z"/></svg>';
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- Telegram ---------- */
+const TG = window.Telegram && window.Telegram.WebApp;
+const IN_TG = !!(TG && TG.initData);
+if (TG) { try { TG.ready(); TG.expand(); TG.setHeaderColor("#15110e"); TG.setBackgroundColor("#15110e"); } catch {} }
+const haptic = kind => { try { kind === "success" ? TG.HapticFeedback.notificationOccurred("success") : TG.HapticFeedback.impactOccurred("light"); } catch {} };
+
+/* ---------- данные курса ---------- */
+const TR = {}, M = {}, L = {}, MODS = [], ROUTE = { main: [], linux: [] };
+C.tracks.forEach(t => {
+  TR[t.id] = t;
+  t.modules.forEach((m, i) => {
+    m.track = t; m.ord = ORD[m.id] ?? (ORDER.indexOf(t.id) + 1) * 100 + i;
+    M[m.id] = m; MODS.push(m); ROUTE[t.path].push(m);
+    m.lessons.forEach((l, j) => { l.id = m.id + "-" + j; l.mod = m; l.n = j; L[l.id] = l; });
+  });
+});
+for (const k in ROUTE) ROUTE[k].sort((a, b) => a.lvl - b.lvl || a.ord - b.ord);
+const LESSONS = { main: ROUTE.main.flatMap(m => m.lessons), linux: ROUTE.linux.flatMap(m => m.lessons) };
+const TOTAL = LESSONS.main.length + LESSONS.linux.length, TOTAL_H = MODS.reduce((a, m) => a + m.h, 0);
+
+/* ---------- прогресс: устройство + облако Telegram ---------- */
+function fresh() { return { done: {}, tasks: {}, proj: {}, log: {}, u: 0 }; }
+function loadLocal() { try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { return fresh(); } }
+let S = loadLocal();
+const cloud = IN_TG && TG.CloudStorage && TG.isVersionAtLeast && TG.isVersionAtLeast("6.9") ? TG.CloudStorage : null;
+const CHUNK = 3800;
+function cloudGet(keys) { return new Promise(res => { try { cloud.getItems(keys, (err, v) => res(err ? null : v)); } catch { res(null); } }); }
+function cloudSet(k, v) { return new Promise(res => { try { cloud.setItem(k, v, err => res(!err)); } catch { res(false); } }); }
+async function pullCloud() {
+  if (!cloud) return;
+  const head = await cloudGet(["pn"]);
+  const n = Number(head && head.pn || 0);
+  if (!n) { if (S.u) pushCloud(); return; }
+  const keys = Array.from({ length: n }, (_, i) => "p" + i);
+  const parts = await cloudGet(keys);
+  if (!parts) return;
+  try {
+    const remote = JSON.parse(keys.map(k => parts[k] || "").join(""));
+    if ((remote.u || 0) > (S.u || 0)) { S = Object.assign(fresh(), remote); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} render(); }
+    else if ((S.u || 0) > (remote.u || 0)) pushCloud();
+    $("sync").textContent = "Прогресс сохраняется в Telegram и виден на всех твоих устройствах";
+  } catch {}
+}
+async function pushCloud() {
+  if (!cloud) return;
+  const s = JSON.stringify(S), parts = [];
+  for (let i = 0; i < s.length; i += CHUNK) parts.push(s.slice(i, i + CHUNK));
+  let ok = true;
+  for (let i = 0; i < parts.length; i++) ok = (await cloudSet("p" + i, parts[i])) && ok;
+  ok = (await cloudSet("pn", String(parts.length))) && ok;
+  $("sync").textContent = ok ? "Прогресс сохранён в Telegram" : "Не удалось сохранить в Telegram, копия осталась на устройстве";
+}
+let saveT = null;
+function save() {
+  S.u = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+  clearTimeout(saveT); saveT = setTimeout(pushCloud, 900);
+}
+
+/* ---------- утилиты ---------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function inl(s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>"); }
+function plural(n, f) { const a = n % 10, b = n % 100; return n + " " + (a === 1 && b !== 11 ? f[0] : a >= 2 && a <= 4 && (b < 12 || b > 14) ? f[1] : f[2]); }
+function dateKey(n = 0) { const d = new Date(Date.now() - n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 2600); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const ease = t => 1 - Math.pow(1 - t, 3);
+function tween(ms, fn) { return new Promise(res => { if (reduce) { fn(1); return res(); } const t0 = performance.now(); const step = now => { const k = Math.min(1, (now - t0) / ms); fn(ease(k)); k < 1 ? requestAnimationFrame(step) : res(); }; requestAnimationFrame(step); }); }
+function modDone(m) { return m.lessons.filter(l => S.done[l.id]).length; }
+function nextLesson(path) { return LESSONS[path].find(l => !S.done[l.id]) || null; }
+function stageStat(path, lvl) {
+  const ms = ROUTE[path].filter(m => m.lvl === lvl);
+  const tot = ms.reduce((a, m) => a + m.lessons.length, 0), dn = ms.reduce((a, m) => a + modDone(m), 0);
+  return { ms, tot, dn, h: ms.reduce((a, m) => a + m.h, 0), pct: tot ? Math.round(dn / tot * 100) : 0 };
+}
+function curStage(path) { const n = nextLesson(path); return n ? n.mod.lvl : STAGES[path].length; }
+function hoursDone() { return MODS.reduce((a, m) => a + m.h * modDone(m) / m.lessons.length, 0); }
+function streak() { let n = 0, i = S.log[dateKey()] ? 0 : 1; while (S.log[dateKey(i)]) { n++; i++; } return n; }
+function word(path) { return path === "main" ? "этап" : "уровень"; }
+function home(path) { return path === "main" ? "path" : "linux"; }
+function stageClosed(path, lvl) { return CONFIG.paywall && !(path === "main" ? CONFIG.open : CONFIG.openLinux).includes(lvl); }
+function locked(m) { return stageClosed(m.track.path, m.lvl); }
+function rub(n) { return n.toLocaleString("ru-RU") + " ₽"; }
+
+/* ---------- маршрутизация + кнопка «назад» Telegram ---------- */
+function parse(h) {
+  if (h.startsWith("m-") && M[h.slice(2)]) return { view: "module", id: h.slice(2), key: h };
+  if (h.startsWith("l-") && L[h.slice(2)]) return { view: "lesson", id: h.slice(2), key: h };
+  if (["path", "linux", "dict"].includes(h)) return { view: h, key: h };
+  return { view: "home", key: "home" };
+}
+let route = parse(location.hash.slice(1));
+let dictF = null, dictMode = "list", deck = [], deckAt = 0, flipped = false;
+function go(h, anchor) {
+  route = parse(h); enter(); render();
+  const el = anchor && $(anchor);
+  if (el) el.scrollIntoView(); else scrollTo(0, 0);
+  try { if (location.hash.slice(1) !== route.key) location.hash = route.key; } catch {}
+}
+function enter() { if (route.view === "dict" && dictMode === "cards") startDeck(); }
+addEventListener("hashchange", () => { const r = parse(location.hash.slice(1)); if (r.key !== route.key) { route = r; enter(); render(); scrollTo(0, 0); } });
+if (TG && TG.BackButton) TG.BackButton.onClick(() => {
+  const v = route.view;
+  if (v === "lesson") go("m-" + L[route.id].mod.id);
+  else if (v === "module") go(home(M[route.id].track.path));
+  else go("home");
+});
+
+/* ---------- анимации ---------- */
+// 01 терминал печатает (только при первом заходе на главную за сессию)
+let typedOnce = false;
+async function typeTerm(el, lines) {
+  if (reduce || typedOnce) { el.innerHTML = lines.map(l => l.html).join("\n") + '<span class="caret"></span>'; return; }
+  typedOnce = true;
+  let html = "";
+  for (const l of lines) {
+    let typed = "";
+    for (const ch of l.text) { typed += ch; el.innerHTML = html + l.pre + `<span class="${l.cls}">${esc(typed)}</span><span class="caret"></span>`; await sleep(l.cls === "c" ? 45 : 14); }
+    html += l.html + "\n"; await sleep(200);
+  }
+  el.innerHTML = html.replace(/\n$/, "") + '<span class="caret"></span>';
+}
+// 02 расшифровка заголовка
+const GLYPHS = "!<>-_\\/[]{}=+*^?#01ЖЦЩЫЭЮЯ";
+function scramble(el) {
+  if (!el || reduce) return;
+  const to = el.textContent, q = [];
+  for (let i = 0; i < to.length; i++) { const s = Math.floor(Math.random() * 14), e = s + 8 + Math.floor(Math.random() * 18); q.push({ b: to[i], s, e, c: "" }); }
+  el.classList.add("scr");
+  let f = 0;
+  const tick = () => {
+    let out = "", done = 0;
+    for (const it of q) {
+      if (f >= it.e || it.b === " ") { done++; out += esc(it.b); }
+      else if (f >= it.s) { if (!it.c || Math.random() < .3) it.c = GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; out += `<span class="g">${esc(it.c)}</span>`; }
+      else out += "&nbsp;";
+    }
+    el.innerHTML = out;
+    if (done < q.length && el.isConnected) { f++; requestAnimationFrame(tick); } else el.textContent = to;
+  };
+  tick();
+}
+// 03 часы 13:37 с кольцом прогресса
+function clockSvg() {
+  let ticks = "";
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r1 = i % 3 ? 49 : 45; ticks += `<line x1="${80 + r1 * Math.sin(a)}" y1="${80 - r1 * Math.cos(a)}" x2="${80 + 53 * Math.sin(a)}" y2="${80 - 53 * Math.cos(a)}" stroke="${i % 3 ? "#5a4a3a" : "#c9a46a"}" stroke-width="${i % 3 ? 1.5 : 2.5}"/>`; }
+  return `<svg class="clock" viewBox="0 0 160 160" role="img" aria-label="Прогресс этапа">
+    <circle cx="80" cy="80" r="70" fill="none" stroke="#2c241c" stroke-width="7"/>
+    <circle id="ring" cx="80" cy="80" r="70" fill="none" stroke="#e8b04b" stroke-width="7" stroke-linecap="round" transform="rotate(-90 80 80)" stroke-dasharray="439.8" stroke-dashoffset="439.8"/>
+    <circle cx="80" cy="80" r="56" fill="#1b1510" stroke="#3b3026"/>${ticks}
+    <line id="hh" x1="80" y1="80" x2="80" y2="52" stroke="#efe6d6" stroke-width="4" stroke-linecap="round" transform="rotate(48.5 80 80)"/>
+    <line id="mh" x1="80" y1="80" x2="80" y2="36" stroke="#e8b04b" stroke-width="2.5" stroke-linecap="round" transform="rotate(222 80 80)"/>
+    <circle cx="80" cy="80" r="4" fill="#e8b04b"/></svg>`;
+}
+function playClock(pct) {
+  const ring = $("ring"); if (!ring) return;
+  tween(1300, k => {
+    ring.setAttribute("stroke-dashoffset", String(439.8 * (1 - pct / 100 * k)));
+    $("hh").setAttribute("transform", `rotate(${48.5 * k} 80 80)`);
+    $("mh").setAttribute("transform", `rotate(${(360 + 222) * k} 80 80)`);
+  });
+}
+// 04 нить через этапы
+function threadSvg(path) {
+  const n = STAGES[path].length, W = 600, xs = STAGES[path].map((_, i) => 60 + i * (W - 120) / (n - 1)), ys = xs.map((_, i) => i % 2 ? 92 : 48);
+  let d = `M20,70 C35,50 ${xs[0] - 20},${ys[0]} ${xs[0]},${ys[0]}`;
+  for (let i = 1; i < n; i++) d += ` S${xs[i] - 40},${ys[i]} ${xs[i]},${ys[i]}`;
+  d += ` S${W - 25},70 ${W - 10},70`;
+  const knots = xs.map((x, i) => { const st = stageStat(path, i + 1); const done = st.tot && st.dn === st.tot; return `<g><circle data-k="${i}" cx="${x}" cy="${ys[i]}" r="9" fill="${done ? "#e8b04b" : "#1b1510"}" stroke="#c9a46a" stroke-width="2"/><text x="${x}" y="${ys[i] < 70 ? ys[i] - 16 : ys[i] + 26}" text-anchor="middle">${esc(STAGES[path][i].n)}</text></g>`; }).join("");
+  return `<svg class="thread" viewBox="0 0 ${W} 140" role="img" aria-label="Маршрут по этапам"><path d="${d}" fill="none" stroke="#2f261d" stroke-width="3"/><path id="threadPath" d="${d}" fill="none" stroke="#c9a46a" stroke-width="3" stroke-linecap="round"/>${knots}</svg>`;
+}
+function playThread(path) {
+  const p = $("threadPath"); if (!p) return;
+  const len = p.getTotalLength(), n = STAGES[path].length, cur = curStage(path);
+  const frac = Math.min(1, (cur - 1 + stageStat(path, cur).pct / 100) / (n - 1) + .04);
+  p.setAttribute("stroke-dasharray", String(len));
+  tween(1600, k => p.setAttribute("stroke-dashoffset", String(len * (1 - frac * k))));
+}
+// 05 латунные искры
+function sparks(x, y, big) {
+  if (reduce) return;
+  const cv = $("sparks"), dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cols = ["#e8b04b", "#c9a46a", "#a87a35", "#efe6d6", "#8a6b4a"], ps = [];
+  for (let i = 0; i < (big ? 140 : 70); i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.4, v = 3 + Math.random() * (big ? 7 : 5); ps.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 3, vr: (Math.random() - .5) * .3, w: 4 + Math.random() * 5, h: 2 + Math.random() * 3, c: cols[i % 5], o: i % 4 === 0 }); }
+  const t0 = performance.now();
+  const step = now => {
+    const t = (now - t0) / (big ? 1900 : 1400);
+    ctx.clearRect(0, 0, w, h);
+    for (const p of ps) { p.vy += .17; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; ctx.globalAlpha = Math.max(0, 1 - t); ctx.fillStyle = p.c; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); if (p.o) { ctx.beginPath(); ctx.arc(0, 0, p.h, 0, 7); ctx.fill(); } else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); }
+    t < 1 ? requestAnimationFrame(step) : ctx.clearRect(0, 0, w, h);
+  };
+  requestAnimationFrame(step);
+}
+// 06 замок (для закрытых этапов)
+function lockSvg() { return `<svg viewBox="0 0 64 64" aria-hidden="true"><path class="shackle" d="M20 30 V20 a12 12 0 0 1 24 0 V30" fill="none" stroke="#c9a46a" stroke-width="6" stroke-linecap="round"/><rect x="11" y="29" width="42" height="29" rx="6" fill="#e8b04b"/><circle cx="32" cy="41" r="4" fill="#1a120a"/><rect x="30.5" y="43" width="3" height="8" rx="1.5" fill="#1a120a"/></svg>`; }
+// 07 живая ткань (свет под пальцем на главной)
+document.addEventListener("pointermove", e => {
+  const h = e.target.closest && e.target.closest(".hero"); if (!h) return;
+  const r = h.getBoundingClientRect();
+  h.style.setProperty("--x", ((e.clientX - r.left) / r.width * 100) + "%");
+  h.style.setProperty("--y", ((e.clientY - r.top) / r.height * 100) + "%");
+});
+// 08 волна на главных кнопках
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest(".btn.primary"); if (!b || reduce) return;
+  const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2, d = document.createElement("span");
+  d.className = "ripple"; d.style.width = d.style.height = s + "px";
+  d.style.left = (e.clientX - r.left - s / 2) + "px"; d.style.top = (e.clientY - r.top - s / 2) + "px";
+  b.append(d);
+  d.animate([{ transform: "scale(0)", opacity: 1 }, { transform: "scale(1)", opacity: 0 }], { duration: 600, easing: "ease-out" }).finished.then(() => d.remove());
+});
+// 09 уроки один за другим
+function stagger(sel) {
+  if (reduce) return;
+  document.querySelectorAll(sel).forEach((el, i) => { if (i < 14) el.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: i * 45, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }); });
+}
+
+/* ---------- разметка ---------- */
+function md(src) { return inl(src); }
+function codeBox(code, label) { return `<div class="codebox"><div class="chead"><span>${esc(label)}</span><button type="button" data-copy>Скопировать</button></div><pre><code>${esc(code)}</code></pre></div>`; }
+function render() {
+  const v = route.view;
+  $("app").innerHTML = v === "path" ? vPath("main") : v === "linux" ? vPath("linux") : v === "module" ? vModule(route.id) : v === "lesson" ? vLesson(route.id) : v === "dict" ? vDict() : vHome();
+  const cur = v === "module" || v === "lesson" ? home((v === "module" ? M[route.id] : L[route.id].mod).track.path) : v;
+  document.querySelectorAll("#nav button").forEach(b => { if (b.dataset.go === cur) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  if (TG && TG.BackButton) { try { v === "home" ? TG.BackButton.hide() : TG.BackButton.show(); } catch {} }
+  afterRender(v);
+}
+function afterRender(v) {
+  if (v === "home") {
+    const st = stageStat("main", curStage("main"));
+    typeTerm($("term"), [
+      { pre: '<span class="p">tweed@it:~$ </span>', cls: "c", text: "./start --hands-on", html: '<span class="p">tweed@it:~$ </span>./start --hands-on' },
+      { pre: "", cls: "o", text: `› этап ${curStage("main")} «${STAGES.main[curStage("main") - 1].n}»: ${st.dn} из ${st.tot} уроков`, html: `<span class="o">› этап ${curStage("main")} «${esc(STAGES.main[curStage("main") - 1].n)}»: ${st.dn} из ${st.tot} уроков</span>` }
+    ]);
+    playClock(st.pct);
+  }
+  if (v === "path" || v === "linux") { playThread(v === "path" ? "main" : "linux"); scramble(document.querySelector("#app h1")); stagger(".stage"); }
+  if (v === "module") { scramble(document.querySelector("#app h1")); stagger(".mods .lrow"); }
+}
+function nextCard(path, label) {
+  const n = nextLesson(path);
+  if (!n) return `<div class="nextc"><div class="eyebrow">${label}</div><h3>Путь пройден</h3><p class="note">Все уроки отмечены. Дальше практика и свои проекты.</p></div>`;
+  const m = n.mod, started = LESSONS[path].some(l => S.done[l.id]);
+  return `<div class="nextc"><div class="eyebrow">${label} · ${word(path)} ${m.lvl} «${esc(STAGES[path][m.lvl - 1].n)}»</div>
+    <h3>${esc(n.t)}</h3><p class="note">${esc(m.track.name)} · ${esc(m.t)} · урок ${n.n + 1} из ${m.lessons.length}</p>
+    <div class="row"><button class="btn primary" data-go="l-${n.id}">${started ? "Продолжить" : "Начать"}</button><button class="btn" data-go="m-${m.id}">Весь модуль</button></div></div>`;
+}
+function ladder(path) {
+  const cur = curStage(path);
+  return `<div class="ladder">${STAGES[path].map((s, i) => { const st = stageStat(path, i + 1); return `<button class="rung${i + 1 === cur ? " now" : ""}" data-go="${home(path)}" data-anchor="st-${path}-${i + 1}"><small>${word(path)} ${i + 1}</small><b>${esc(s.n)}</b><span class="pbar"><i style="width:${st.pct}%"></i></span><small>${st.dn}/${st.tot} уроков · ${st.h} ч</small></button>`; }).join("")}</div>`;
+}
+function vHome() {
+  const dn = Object.keys(S.done).filter(k => L[k]).length, months = Math.round(TOTAL_H / (1.5 * 26)), cur = curStage("main"), st = stageStat("main", cur);
+  return `<section class="hero">
+    <div class="hero-top">
+      <div class="section" style="gap:10px"><div class="term" id="term"></div><h1>Код руками</h1></div>
+      <div><div>${clockSvg()}</div><div class="clock-cap">этап ${cur} · ${st.pct}%</div></div>
+    </div>
+    <p class="lead">IT с нуля до своих ботов и сервисов. Пять этапов основного пути и лестница Linux параллельно. В каждом уроке — суть, пример и задания, которые делаешь сам.</p>
+    <div class="next2">${nextCard("main", "Основной путь")}${nextCard("linux", "Linux")}</div>
+  </section>
+  <div class="stats">
+    <div class="stat"><b>${dn} из ${TOTAL}</b><span>уроков пройдено</span></div>
+    <div class="stat"><b>${Math.round(hoursDone())} из ${TOTAL_H} ч</b><span>программы позади</span></div>
+    <div class="stat"><b>${plural(streak(), ["день", "дня", "дней"])}</b><span>серия без пропусков</span></div>
+    <div class="stat"><b>${S.log[dateKey()] || 0}</b><span>уроков сегодня</span></div>
+  </div>
+  <section class="section"><h2>Основной путь</h2>${ladder("main")}</section>
+  <section class="section"><h2>Linux</h2>${ladder("linux")}</section>
+  <section class="section"><h2>Как заниматься</h2>
+    <p class="note">Час в день лучше шести часов в воскресенье. Урок пройден, когда задания сделаны руками, а не прочитаны. Проект в конце модуля обязателен: из них складывается портфолио — боты и сервисы, которые можно показать.</p>
+    <p class="note">В программе ${MODS.length} модулей и около ${TOTAL_H} часов: при полутора часах в день это примерно ${months} месяцев. Первого своего бота ты запустишь на третьем этапе.</p>
+  </section>`;
+}
+function mrow(m) {
+  const dn = modDone(m);
+  return `<button class="mrow${dn === m.lessons.length ? " ok" : ""}" data-go="m-${m.id}"><span class="tag" style="--tc:var(--t-${m.track.id})">${esc(m.track.name)}</span><b>${esc(m.t)}</b><span class="meta cnt">${dn}/${m.lessons.length}</span><span class="meta">${m.h} ч</span></button>`;
+}
+function lockCard(lvl, path = "main") {
+  const linux = path === "linux";
+  const text = linux ? "Уровень закрыт. Откроется вместе с этапами курса — их выдают в боте после оплаты."
+                     : "Этап закрыт. Его выдают в боте после оплаты — и он остаётся с тобой навсегда.";
+  const btn = linux ? "Узнать в боте" : `Открыть этап · ${rub(CONFIG.prices[lvl])}`;
+  return `<div class="lockcard">${lockSvg()}<div class="section" style="gap:8px"><p class="note">${text}</p><div class="row"><a class="btn primary" href="${esc(CONFIG.bot)}" target="_blank" rel="noopener">${btn}</a></div></div></div>`;
+}
+function vPath(path) {
+  const head = path === "main"
+    ? `<div class="section"><div class="eyebrow">основной путь</div><h1>Маршрут: от основ до безопасности</h1><p class="lead">Пять этапов. Модули стоят в том порядке, в котором их стоит проходить: код и боты появляются с первых недель. Linux идёт отдельной лестницей параллельно.</p>${threadSvg("main")}</div>`
+    : `<div class="section"><div class="eyebrow">раздел linux</div><h1>Linux: от старта до профи</h1><p class="lead">${esc(TR.linux.note)} Первые уровни проходятся на своём компьютере, дальше нужна виртуальная машина и недорогой сервер.</p>${threadSvg("linux")}</div>`;
+  return head + STAGES[path].map((s, i) => {
+    const st = stageStat(path, i + 1), closed = stageClosed(path, i + 1);
+    return `<section class="stage" id="st-${path}-${i + 1}">
+      <header><span class="num">${String(i + 1).padStart(2, "0")}</span><h2>${esc(s.n)}</h2><span class="meta">${st.h} ч · ${st.dn}/${st.tot} уроков</span></header>
+      <p class="note">${esc(s.d)}</p>
+      ${s.lx ? `<p class="note req">Параллельно пройди Linux до уровня ${s.lx} «${esc(STAGES.linux[s.lx - 1].n)}».</p>` : ""}
+      ${closed ? lockCard(i + 1, path) : `<span class="pbar"><i style="width:${st.pct}%"></i></span>`}
+      <div class="mods">${st.ms.map(mrow).join("")}</div>
+    </section>`;
+  }).join("");
+}
+function termRow(en, ru, sub) { return `<div class="term-row"><button class="say" type="button" data-say="${esc(en)}" aria-label="Произнести ${esc(en)}">${ICON}</button><b>${esc(en)}</b><span>${esc(ru)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></div>`; }
+function crumbs(m, withMod) {
+  const p = m.track.path;
+  return `<div class="crumbs"><a href="#${home(p)}" data-go="${home(p)}">${p === "main" ? "Маршрут" : "Linux"}</a><span>/</span>${withMod ? `<a href="#m-${m.id}" data-go="m-${m.id}">${esc(m.t)}</a>` : `<span>${word(p)} ${m.lvl} «${esc(STAGES[p][m.lvl - 1].n)}»</span>`}</div>`;
+}
+function vModule(id) {
+  const m = M[id], list = ROUTE[m.track.path], k = list.indexOf(m), prev = list[k - 1], next = list[k + 1];
+  if (locked(m)) return `<div class="section">${crumbs(m)}<h1>${esc(m.t)}</h1><p class="lead big">${inl(m.goal)}</p>${lockCard(m.lvl, m.track.path)}</div>
+    <div class="section"><h2>Что внутри</h2><div class="mods">${m.lessons.map(l => `<div class="lrow"><span class="dot"></span><b>${esc(l.t)}</b><span class="meta">урок</span></div>`).join("")}</div></div>`;
+  return `<div class="section">${crumbs(m)}
+    <div class="row"><span class="tag" style="--tc:var(--t-${m.track.id})">${esc(m.track.name)}</span><span class="meta">${m.h} ч · ${modDone(m)}/${m.lessons.length} уроков</span></div>
+    <h1>${esc(m.t)}</h1><p class="lead big">${inl(m.goal)}</p></div>
+  <div class="section"><h2>Уроки</h2><div class="mods">${m.lessons.map(l => `<button class="lrow${S.done[l.id] ? " ok" : ""}" data-go="l-${l.id}"><span class="dot"></span><b>${esc(l.t)}</b><span class="meta">${S.done[l.id] ? "пройден" : plural((l.d || []).length, ["задание", "задания", "заданий"])}</span></button>`).join("")}</div></div>
+  <div class="section"><h2>Проект модуля</h2><div class="tasks"><label class="task"><input type="checkbox" id="proj-${m.id}" data-proj="${m.id}" ${S.proj[m.id] ? "checked" : ""}><span>${inl(m.proj)}</span></label></div></div>
+  <div class="section"><h2>Проверь себя</h2><p class="note">Ответь вслух, потом открой ответ.</p>${m.quiz.map(q => `<details class="q"><summary>${inl(q[0])}</summary><p>${inl(q[1])}</p></details>`).join("")}</div>
+  <div class="section"><h2>Слова модуля</h2><div class="terms">${m.terms.map(t => termRow(t[0], t[1])).join("")}</div></div>
+  <div class="section"><h2>Куда смотреть ещё</h2><div class="links">${m.links.map(x => `<div><a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a><span>${esc(x[2])}</span></div>`).join("")}</div></div>
+  <div class="lnav">${prev ? `<button class="btn" data-go="m-${prev.id}">← ${esc(prev.t)}</button>` : "<span></span>"}${next ? `<button class="btn" data-go="m-${next.id}">${esc(next.t)} →</button>` : ""}</div>`;
+}
+function vLesson(id) {
+  const l = L[id], m = l.mod, all = LESSONS[m.track.path], k = all.indexOf(l), prev = all[k - 1], next = all[k + 1], done = !!S.done[id];
+  if (locked(m)) return `<div class="section">${crumbs(m, true)}<h1>${esc(l.t)}</h1>${lockCard(m.lvl, m.track.path)}</div>`;
+  return `<article class="section">${crumbs(m, true)}
+    <div class="eyebrow">${esc(m.track.name)} · урок ${l.n + 1} из ${m.lessons.length}</div>
+    <h1>${esc(l.t)}</h1>
+    <p class="lead big">${inl(l.s)}</p>
+    ${l.c ? codeBox(l.c, "пример") : ""}
+    <h2>Сделай руками</h2>
+    <div class="tasks">${(l.d || []).map((t, i) => `<label class="task"><input type="checkbox" id="t-${id}-${i}" data-task="${id}_${i}" ${S.tasks[id + "_" + i] ? "checked" : ""}><span>${inl(t)}</span></label>`).join("")}</div>
+    <div class="row"><button class="btn${done ? "" : " primary"}" data-done="${id}">${done ? "Пройден. Снять отметку" : "Урок пройден"}</button>${done && next ? `<button class="btn primary" data-go="l-${next.id}">Дальше: ${esc(next.t)}</button>` : ""}</div>
+  </article>
+  <div class="lnav">${prev ? `<button class="btn" data-go="l-${prev.id}">← ${esc(prev.t)}</button>` : "<span></span>"}${next ? `<button class="btn" data-go="l-${next.id}">${esc(next.t)} →</button>` : ""}</div>`;
+}
+function termList(f) {
+  const seen = new Set(), out = [];
+  [...ROUTE.main, ...ROUTE.linux].forEach(m => {
+    if (f === "done" ? !modDone(m) : f !== "all" && m.track.id !== f) return;
+    m.terms.forEach(([en, ru]) => { const k = en.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push({ en, ru, m }); } });
+  });
+  return out;
+}
+function dictFilter() { return dictF || (Object.keys(S.done).length ? "done" : "all"); }
+function startDeck() { deck = termList(dictFilter()).sort(() => Math.random() - .5); deckAt = 0; flipped = false; }
+function vDict() {
+  const f = dictFilter(), items = termList(f);
+  const chips = [["done", "Начатые модули"], ["all", "Все"], ...ORDER.filter(id => TR[id]).map(id => [id, TR[id].name])];
+  let body;
+  if (dictMode === "cards") {
+    const c = deck[deckAt];
+    body = !deck.length ? `<p class="note">В этой выборке пока нет слов. Выбери «Все» или начни первый модуль.</p>`
+      : !c ? `<div class="card"><div class="big">Колода пройдена</div><button class="btn primary" data-dictm="cards">Ещё круг</button></div>`
+      : `<div class="card"><div class="cnt">${deckAt + 1} из ${deck.length}</div><div class="big">${esc(c.en)}</div>
+          ${flipped ? `<div>${esc(c.ru)}</div><div class="cnt">${esc(c.m.track.name)} · ${esc(c.m.t)}</div><div class="row"><button class="btn" data-rate="0">Ещё раз</button><button class="btn primary" data-rate="1">Знаю</button></div>`
+            : `<div class="row"><button class="say" type="button" data-say="${esc(c.en)}" aria-label="Произнести">${ICON}</button><button class="btn primary" data-flip>Показать перевод</button></div>`}</div>`;
+  } else body = items.length ? `<div class="terms">${items.map(t => termRow(t.en, t.ru, t.m.track.name + " · " + t.m.t)).join("")}</div>` : `<p class="note">Здесь появятся слова модулей, которые ты начал. Пока можно открыть «Все».</p>`;
+  return `<div class="section"><div class="eyebrow">english for it</div><h1>Словарь курса</h1>
+    <p class="lead">${plural(termList("all").length, ["термин", "термина", "терминов"])} из всех модулей. Ошибки, документация и команды — на английском, поэтому закончил модуль — прогони его слова карточками.</p>
+    <div class="chips" role="group" aria-label="Выборка">${chips.map(([k, n]) => `<button class="chip" aria-pressed="${k === f}" data-dictf="${k}">${esc(n)}</button>`).join("")}</div>
+    <div class="chips" role="group" aria-label="Режим"><button class="chip" aria-pressed="${dictMode === "list"}" data-dictm="list">Список</button><button class="chip" aria-pressed="${dictMode === "cards"}" data-dictm="cards">Карточки</button></div>
+    ${body}</div>`;
+}
+
+/* ---------- действия ---------- */
+function say(text) {
+  const t = String(text).replace(/\(.*?\)/g, " ").replace(/\s*\/\s*/g, ", ").trim();
+  try {
+    const v = speechSynthesis.getVoices().find(x => /^en/i.test(x.lang));
+    if (!v) { toast("На этом устройстве нет английского голоса"); return; }
+    const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = .9;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch { toast("Озвучка здесь недоступна"); }
+}
+function copyFrom(btn) {
+  const code = btn.closest(".codebox").querySelector("code");
+  const ok = () => { btn.textContent = "Скопировано"; setTimeout(() => { btn.textContent = "Скопировать"; }, 1500); };
+  const pick = () => { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Код выделен — скопируй"); };
+  try { navigator.clipboard.writeText(code.textContent).then(ok, pick); } catch { pick(); }
+}
+function toggleDone(id, btn) {
+  if (S.done[id]) { delete S.done[id]; save(); render(); return; }
+  S.done[id] = Date.now();
+  const k = dateKey(); S.log[k] = (S.log[k] || 0) + 1;
+  const m = L[id].mod, closed = modDone(m) === m.lessons.length;
+  const r = btn.getBoundingClientRect();
+  sparks(r.left + r.width / 2, r.top + r.height / 2, closed);
+  haptic(closed ? "success" : "light");
+  toast(closed ? (S.proj[m.id] ? "Модуль закрыт" : "Уроки модуля пройдены. Остался проект") : "Урок отмечен");
+  save(); render();
+}
+function openLink(a, e) {
+  if (!IN_TG) return;
+  const href = a.getAttribute("href") || "";
+  if (!/^https?:/.test(href)) return;
+  e.preventDefault();
+  try { /^https:\/\/t\.me\//.test(href) ? TG.openTelegramLink(href) : TG.openLink(href); } catch { location.href = href; }
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[target=_blank]"); if (a) { openLink(a, e); return; }
+  const t = e.target.closest("[data-go],[data-done],[data-say],[data-copy],[data-dictf],[data-dictm],[data-flip],[data-rate]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.go) { e.preventDefault(); go(d.go, d.anchor); }
+  else if (d.done) toggleDone(d.done, t);
+  else if (d.say !== undefined) say(d.say);
+  else if (d.copy !== undefined) copyFrom(t);
+  else if (d.dictf) { dictF = d.dictf; if (dictMode === "cards") startDeck(); render(); }
+  else if (d.dictm) { dictMode = d.dictm; if (dictMode === "cards") startDeck(); render(); }
+  else if (d.flip !== undefined) { flipped = true; render(); say(deck[deckAt].en); }
+  else if (d.rate !== undefined) { if (d.rate === "0") deck.push(deck[deckAt]); deckAt++; flipped = false; render(); }
+});
+document.addEventListener("change", e => {
+  const d = e.target.dataset;
+  if (d.task) { if (e.target.checked) S.tasks[d.task] = 1; else delete S.tasks[d.task]; save(); }
+  else if (d.proj) { if (e.target.checked) { S.proj[d.proj] = Date.now(); haptic("success"); toast("Проект засчитан"); } else delete S.proj[d.proj]; save(); }
+});
+
+enter(); render(); pullCloud();
+</script>
+</body>
+</html>
