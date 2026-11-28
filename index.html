@@ -113,6 +113,9 @@ nav button[aria-current="page"] { background: var(--panel-2); color: var(--fg); 
 .mrow .meta:last-child { text-align: right; }
 .dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--brass-deep); }
 .lrow.ok .dot { background: var(--ok); border-color: var(--ok); }
+.dot-btn { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--brass-deep); background: none; cursor: pointer; }
+.lrow.ok .dot-btn { background: var(--ok); border-color: var(--ok); }
+.lrow a { color: inherit; text-decoration: none; min-width: 0; }
 .tag { --tc: var(--muted); font: 500 .7rem var(--mono); color: var(--tc); border: 1px solid color-mix(in srgb, var(--tc) 40%, transparent); border-radius: 999px; padding: 2px 9px; white-space: nowrap; justify-self: start; }
 
 /* 06 замок этапа */
@@ -527,8 +530,16 @@ function crumbs(m, withMod) {
 }
 function vModule(id) {
   const m = M[id], list = ROUTE[m.track.path], k = list.indexOf(m), prev = list[k - 1], next = list[k + 1];
-  if (locked(m)) return `<div class="section">${crumbs(m)}<h1>${esc(m.t)}</h1><p class="lead big">${inl(m.goal)}</p>${lockCard(m.lvl, m.track.path)}</div>
-    <div class="section"><h2>Что внутри</h2><div class="mods">${m.lessons.map(l => `<div class="lrow"><span class="dot"></span><b>${esc(l.t)}</b><span class="meta">урок</span></div>`).join("")}</div></div>`;
+  if (locked(m)) {
+    // Платный модуль: текст уроков лежит в закрытом канале этапа (m.tg / l.tg — ссылки на посты,
+    // открываются только тем, кого бот впустил). Пройденное купивший отмечает здесь кружком.
+    const row = l => l.tg
+      ? `<div class="lrow${S.done[l.id] ? " ok" : ""}"><button class="dot-btn" type="button" data-done="${l.id}" aria-label="${S.done[l.id] ? "Снять отметку" : "Отметить пройденным"}"></button><a href="${esc(l.tg)}" target="_blank" rel="noopener"><b>${esc(l.t)}</b></a><span class="meta">${S.done[l.id] ? "пройден" : "в канале →"}</span></div>`
+      : `<div class="lrow"><span class="dot"></span><b>${esc(l.t)}</b><span class="meta">урок</span></div>`;
+    return `<div class="section">${crumbs(m)}<h1>${esc(m.t)}</h1><p class="lead big">${inl(m.goal)}</p>${lockCard(m.lvl, m.track.path)}
+      ${m.tg ? `<div class="row"><a class="btn" href="${esc(m.tg)}" target="_blank" rel="noopener">Уже купил? Читать в канале →</a></div>` : ""}</div>
+    <div class="section"><h2>Что внутри</h2>${m.tg ? `<p class="note">Уроки этапа — в его закрытом канале. Пройденное отмечай здесь кружком слева.</p>` : ""}<div class="mods">${m.lessons.map(row).join("")}</div></div>`;
+  }
   return `<div class="section">${crumbs(m)}
     <div class="row"><span class="tag" style="--tc:var(--t-${m.track.id})">${esc(m.track.name)}</span><span class="meta">${m.h} ч · ${modDone(m)}/${m.lessons.length} уроков</span></div>
     <h1>${esc(m.t)}</h1><p class="lead big">${inl(m.goal)}</p></div>
@@ -541,7 +552,7 @@ function vModule(id) {
 }
 function vLesson(id) {
   const l = L[id], m = l.mod, all = LESSONS[m.track.path], k = all.indexOf(l), prev = all[k - 1], next = all[k + 1], done = !!S.done[id];
-  if (locked(m)) return `<div class="section">${crumbs(m, true)}<h1>${esc(l.t)}</h1>${lockCard(m.lvl, m.track.path)}</div>`;
+  if (locked(m)) return `<div class="section">${crumbs(m, true)}<h1>${esc(l.t)}</h1>${lockCard(m.lvl, m.track.path)}${l.tg ? `<div class="row"><a class="btn" href="${esc(l.tg)}" target="_blank" rel="noopener">Уже купил? Читать в канале →</a></div>` : ""}</div>`;
   return `<article class="section">${crumbs(m, true)}
     <div class="eyebrow">${esc(m.track.name)} · урок ${l.n + 1} из ${m.lessons.length}</div>
     <h1>${esc(l.t)}</h1>
