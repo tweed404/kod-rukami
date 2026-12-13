@@ -222,6 +222,7 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* ---------- Telegram ---------- */
 const TG = window.Telegram && window.Telegram.WebApp;
 const IN_TG = !!(TG && TG.initData);
+const FROM_DOOR = /[?&]from=dver(&|$)/.test(location.search);  // открыли из хаба «За дверью» — «назад» с главной ведёт туда
 if (TG) { try { TG.ready(); TG.expand(); TG.setHeaderColor("#15110e"); TG.setBackgroundColor("#15110e"); } catch {} }
 const haptic = kind => { try { kind === "success" ? TG.HapticFeedback.notificationOccurred("success") : TG.HapticFeedback.impactOccurred("light"); } catch {} };
 
@@ -325,6 +326,7 @@ if (TG && TG.BackButton) TG.BackButton.onClick(() => {
   const v = route.view;
   if (v === "lesson") go("m-" + L[route.id].mod.id);
   else if (v === "module") go(home(M[route.id].track.path));
+  else if (v === "home" && FROM_DOOR) location.href = "../dver/";
   else go("home");
 });
 
@@ -447,7 +449,7 @@ function render() {
   $("app").innerHTML = v === "path" ? vPath("main") : v === "linux" ? vPath("linux") : v === "module" ? vModule(route.id) : v === "lesson" ? vLesson(route.id) : v === "dict" ? vDict() : vHome();
   const cur = v === "module" || v === "lesson" ? home((v === "module" ? M[route.id] : L[route.id].mod).track.path) : v;
   document.querySelectorAll("#nav button").forEach(b => { if (b.dataset.go === cur) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-  if (TG && TG.BackButton) { try { v === "home" ? TG.BackButton.hide() : TG.BackButton.show(); } catch {} }
+  if (TG && TG.BackButton) { try { v === "home" && !FROM_DOOR ? TG.BackButton.hide() : TG.BackButton.show(); } catch {} }
   afterRender(v);
 }
 function afterRender(v) {
